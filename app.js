@@ -33,10 +33,54 @@ let viewport = { w: 1, h: 1, dpr: 1 },
   needsDraw = true,
   prevTime = null;
 const ranges = {};
+// CSS is the single source of truth for both DOM controls and the Canvas palette.
+const axisVarNames = ["x", "y", "z", "w"];
+const canvasTheme = {};
+function refreshCanvasTheme() {
+  const css = getComputedStyle(document.documentElement);
+  const read = (name) => css.getPropertyValue("--" + name).trim();
+  axisVarNames.forEach((name, i) => {
+    colors[i] = read(name);
+  });
+  canvasTheme.axisText = axisVarNames.map((name) => read(name + "-text"));
+  for (const key of [
+    "grid",
+    "origin",
+    "point",
+    "selected",
+    "label",
+    "label-halo",
+    "empty",
+    "empty-sub",
+  ])
+    canvasTheme[key] = read("canvas-" + key);
+  canvasTheme.light = themeManager.resolved === "light";
+  invalidate();
+}
+$("themeSelect").value = themeManager.preference;
+$("themeSelect").addEventListener("change", (e) =>
+  themeManager.set(e.target.value),
+);
+themeManager.subscribe((_mode, preference) => {
+  $("themeSelect").value = preference;
+  refreshCanvasTheme();
+});
+refreshCanvasTheme();
 function format(v, digits = 2) {
   return (Math.abs(v) < 0.00005 ? 0 : v).toFixed(digits);
 }
-function range(parent, key, label, min, max, step, get, set, formatter, color) {
+function range(
+  parent,
+  key,
+  label,
+  min,
+  max,
+  step,
+  get,
+  set,
+  formatter,
+  axis = null,
+) {
   const box = document.createElement("div");
   box.className = "range";
   const line = document.createElement("div");
@@ -44,7 +88,7 @@ function range(parent, key, label, min, max, step, get, set, formatter, color) {
   const lab = document.createElement("label");
   lab.htmlFor = key;
   lab.textContent = label;
-  if (color) lab.style.color = color;
+  if (axis !== null) lab.style.color = "var(--" + axisVarNames[axis] + "-text)";
   const out = document.createElement("output");
   out.htmlFor = key;
   const input = document.createElement("input");
@@ -53,7 +97,8 @@ function range(parent, key, label, min, max, step, get, set, formatter, color) {
   input.min = min;
   input.max = max;
   input.step = step;
-  if (color) input.style.accentColor = color;
+  if (axis !== null)
+    input.style.accentColor = "var(--" + axisVarNames[axis] + ")";
   line.append(lab, out);
   box.append(line, input);
   parent.append(box);
@@ -82,7 +127,7 @@ planeNames.forEach((name, i) =>
     () => state.angles[i],
     (v) => (state.angles[i] = v),
     (v) => Math.round(v) + "°",
-    i >= 3 ? colors[3] : null,
+    i >= 3 ? 3 : null,
   ),
 );
 axisNames.forEach((name, i) =>
@@ -96,7 +141,7 @@ axisNames.forEach((name, i) =>
     () => state.translation[i],
     (v) => (state.translation[i] = v),
     (v) => format(v),
-    colors[i],
+    i,
   ),
 );
 range(
@@ -145,7 +190,7 @@ range(
     state.selected = null;
   },
   (v) => format(v),
-  colors[0],
+  0,
 );
 range(
   $("torusControls"),
@@ -160,7 +205,7 @@ range(
     state.selected = null;
   },
   (v) => format(v),
-  colors[3],
+  3,
 );
 range(
   $("sliceControls"),
@@ -175,7 +220,7 @@ range(
     state.selected = null;
   },
   (v) => format(v),
-  colors[3],
+  3,
 );
 planeNames.forEach((name, i) => {
   let o = document.createElement("option");
@@ -217,7 +262,7 @@ function updateShapeUI() {
     const span = document.createElement("span"),
       dot = document.createElement("span");
     dot.className = "dot";
-    dot.style.color = colors[col];
+    dot.style.color = "var(--" + axisVarNames[col] + ")";
     span.append(dot, document.createTextNode(label));
     legend.append(span);
   }
@@ -406,8 +451,20 @@ function drawLine(a, b, color, width = 1, alpha = 1) {
 }
 function drawGrid() {
   for (let i = -5; i <= 5; i++) {
-    drawLine(screen([i, -1.7, -5]), screen([i, -1.7, 5]), "#35445c", 0.7, 0.45);
-    drawLine(screen([-5, -1.7, i]), screen([5, -1.7, i]), "#35445c", 0.7, 0.45);
+    drawLine(
+      screen([i, -1.7, -5]),
+      screen([i, -1.7, 5]),
+      canvasTheme.grid,
+      0.7,
+      canvasTheme.light ? 0.75 : 0.45,
+    );
+    drawLine(
+      screen([-5, -1.7, i]),
+      screen([5, -1.7, i]),
+      canvasTheme.grid,
+      0.7,
+      canvasTheme.light ? 0.75 : 0.45,
+    );
   }
   drawLine(screen([-5, -1.7, 0]), screen([5, -1.7, 0]), colors[0], 1, 0.2);
   drawLine(screen([0, -1.7, -5]), screen([0, -1.7, 5]), colors[2], 1, 0.2);
@@ -424,7 +481,7 @@ function drawAxes() {
       ey = oy - (q[1] - base[1]) * len;
     drawLine({ x: ox, y: oy }, { x: ex, y: ey }, colors[i], 1.6, 0.9);
     ctx.font = "11px system-ui";
-    ctx.fillStyle = colors[i];
+    ctx.fillStyle = canvasTheme.axisText[i];
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(
@@ -433,7 +490,7 @@ function drawAxes() {
       ey + Math.sign(ey - oy) * 7,
     );
   }
-  ctx.fillStyle = "#a4b1c6";
+  ctx.fillStyle = canvasTheme.origin;
   ctx.beginPath();
   ctx.arc(ox, oy, 2.5, 0, Math.PI * 2);
   ctx.fill();
@@ -495,7 +552,7 @@ function drawDenseEdges(depth, minZ) {
       ctx.beginPath();
       ctx.strokeStyle = colors[col];
       ctx.lineWidth = col === 3 ? 1.15 : 1.0;
-      ctx.globalAlpha = 0.14 + 0.075 * i;
+      ctx.globalAlpha = canvasTheme.light ? 0.26 + 0.09 * i : 0.14 + 0.075 * i;
       for (const [u, v] of layers[i][col]) {
         ctx.moveTo(u.x, u.y);
         ctx.lineTo(v.x, v.y);
@@ -532,7 +589,7 @@ function draw() {
         v = screenPoints[b],
         opacity = 0.48 + (0.48 * ((u.z + v.z) / 2 - minZ)) / depth;
       const color = colors[axis];
-      drawLine(u, v, color, 5, opacity * 0.075);
+      drawLine(u, v, color, 5, opacity * (canvasTheme.light ? 0.035 : 0.075));
       drawLine(u, v, color, axis === 3 ? 2.1 : 1.55, opacity);
     }
   }
@@ -548,7 +605,7 @@ function draw() {
         : dense
           ? 0.25 + (0.35 * (p.z - minZ)) / depth
           : 0.7 + (0.28 * (p.z - minZ)) / depth;
-      ctx.fillStyle = selected ? "#ffffff" : "#dce9f7";
+      ctx.fillStyle = selected ? canvasTheme.selected : canvasTheme.point;
       ctx.beginPath();
       ctx.arc(p.x, p.y, selected ? 5.4 : dense ? 1.05 : 2.9, 0, Math.PI * 2);
       ctx.fill();
@@ -570,9 +627,9 @@ function draw() {
       ctx.font = "11px ui-monospace, monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "bottom";
-      ctx.shadowColor = "#0d121c";
+      ctx.shadowColor = canvasTheme["label-halo"];
       ctx.shadowBlur = 5;
-      ctx.fillStyle = selected ? "#fff" : "#b9c9de";
+      ctx.fillStyle = selected ? canvasTheme.selected : canvasTheme.label;
       ctx.fillText(String(i + 1), p.x + 7, p.y - 4);
       ctx.shadowBlur = 0;
     }
@@ -580,11 +637,11 @@ function draw() {
   if (!screenPoints.length) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#c6d3e6";
+    ctx.fillStyle = canvasTheme.empty;
     ctx.font = "15px system-ui";
     ctx.fillText("Нет пересечения", w / 2, h / 2);
     ctx.font = "12px system-ui";
-    ctx.fillStyle = "#9aa9be";
+    ctx.fillStyle = canvasTheme["empty-sub"];
     ctx.fillText("Измените W сечения или переноса", w / 2, h / 2 + 22);
   }
   drawAxes();

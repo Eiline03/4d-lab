@@ -1,3 +1,4 @@
+/* Theme tokens: dark reproduces the original palette; Scientific Light is the light theme. */
 :root {
   color-scheme: dark;
   --bg: #10141e;
@@ -7,10 +8,91 @@
   --text: #eef2fa;
   --muted: #a1aec2;
   --accent: #70e1d4;
+  --accent-text: var(--accent);
   --x: #65dfcf;
   --y: #aeb0ff;
   --z: #6daeff;
-  --w: #ffb36b
+  --w: #ffb36b;
+  --x-text: var(--x);
+  --y-text: var(--y);
+  --z-text: var(--z);
+  --w-text: var(--w);
+  --control-bg: #232c3d;
+  --control-border: #354057;
+  --primary-bg: var(--accent);
+  --primary-text: #112222;
+  --active-bg: #193433;
+  --brand-border: #4b817b;
+  --brand-bg: #1b342f;
+  --tab-active-bg: #2b384b;
+  --scene-center: #202c41;
+  --scene-mid: #131b2b;
+  --scene-edge: #0d121c;
+  --stat-bg: #101722d9;
+  --stat-border: #344057;
+  --stat-text: #c0ccdf;
+  --tip-text: #93a1b7;
+  --matrix-bracket: #58677f;
+  --matrix-bg: #121822;
+  --matrix-translate-border: #5b4535;
+  --matrix-muted: #7b899f;
+  --sticky-shadow: #080c146b;
+  --canvas-grid: #35445c;
+  --canvas-origin: #a4b1c6;
+  --canvas-point: #dce9f7;
+  --canvas-selected: #ffffff;
+  --canvas-label: #b9c9de;
+  --canvas-label-halo: #0d121c;
+  --canvas-empty: #c6d3e6;
+  --canvas-empty-sub: #9aa9be;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F1F4F8;
+  --panel: #FFFFFF;
+  --surface: #F1F4F8;
+  --border: #D8E0E9;
+  --text: #182230;
+  --muted: #516174;
+  --accent: #008F83;
+  --accent-text: #006B62;
+  --x: #008F83;
+  --y: #7856CC;
+  --z: #2867C7;
+  --w: #D97706;
+  --x-text: #006B62;
+  --y-text: #6541B4;
+  --z-text: #2058AE;
+  --w-text: #9E4E00;
+  --control-bg: #F1F4F8;
+  --control-border: #C4CFDC;
+  --primary-bg: #006E65;
+  --primary-text: #FFFFFF;
+  --active-bg: #E0F3EF;
+  --brand-border: #9ACFC8;
+  --brand-bg: #E0F3EF;
+  --tab-active-bg: #E0E7EF;
+  --scene-center: #FFFFFF;
+  --scene-mid: #FCFDFE;
+  --scene-edge: #F1F4F8;
+  --stat-bg: #FFFFFFED;
+  --stat-border: #D8E0E9;
+  --stat-text: #516174;
+  --tip-text: #526275;
+  --matrix-bracket: #A3B2C4;
+  --matrix-bg: #F6F8FB;
+  --matrix-translate-border: #EDD2AC;
+  --matrix-muted: #586A7F;
+  --sticky-shadow: #18223024;
+  --canvas-grid: #C4CFDC;
+  --canvas-origin: #697B90;
+  --canvas-point: #34465B;
+  --canvas-selected: #182230;
+  --canvas-label: #35465B;
+  --canvas-label-halo: #FFFFFF;
+  --canvas-empty: #34465B;
+  --canvas-empty-sub: #516174;
 }
 
 * {
@@ -37,8 +119,8 @@ select {
 button,
 select {
   color: inherit;
-  background: #232c3d;
-  border: 1px solid #354057;
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
   border-radius: 9px;
   min-height: 40px;
   padding: 8px 13px;
@@ -59,16 +141,16 @@ summary:focus-visible {
 }
 
 button.primary {
-  background: var(--accent);
-  color: #112222;
+  background: var(--primary-bg);
+  color: var(--primary-text);
   font-weight: 700;
-  border-color: var(--accent)
+  border-color: var(--primary-bg)
 }
 
 button[aria-pressed=true]:not(.primary) {
   border-color: var(--accent);
-  color: var(--accent);
-  background: #193433
+  color: var(--accent-text);
+  background: var(--active-bg)
 }
 
 button:active {
@@ -98,14 +180,14 @@ header {
 .brandmark {
   width: 44px;
   height: 44px;
-  border: 1px solid #4b817b;
+  border: 1px solid var(--brand-border);
   border-radius: 12px;
   display: grid;
   place-items: center;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 750;
   font-size: 17px;
-  background: #1b342f;
+  background: var(--brand-bg);
   flex: none
 }
 
@@ -191,14 +273,14 @@ header p {
 }
 
 .tabs button[aria-pressed=true] {
-  background: #2b384b;
+  background: var(--tab-active-bg);
   border: 0;
   color: var(--text)
 }
 
 .scene {
   position: relative;
-  background: radial-gradient(ellipse at 50% 45%, #202c41 0%, #131b2b 45%, #0d121c 100%);
+  background: radial-gradient(ellipse at 50% 45%, var(--scene-center) 0%, var(--scene-mid) 45%, var(--scene-edge) 100%);
   height: clamp(355px, 55vh, 620px);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
@@ -231,15 +313,15 @@ canvas:active {
 .stat {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  background: #101722d9;
-  border: 1px solid #344057;
-  color: #c0ccdf;
+  background: var(--stat-bg);
+  border: 1px solid var(--stat-border);
+  color: var(--stat-text);
   padding: 5px 8px;
   border-radius: 7px
 }
 
 .stat b {
-  color: #eef2fa;
+  color: var(--text);
   font-weight: 650
 }
 
@@ -248,7 +330,7 @@ canvas:active {
   bottom: 13px;
   left: 15px;
   right: 95px;
-  color: #93a1b7;
+  color: var(--tip-text);
   font-size: 11px;
   pointer-events: none
 }
@@ -455,7 +537,7 @@ canvas:active {
   top: 0;
   bottom: 0;
   width: 6px;
-  border: 1px solid #58677f;
+  border: 1px solid var(--matrix-bracket);
   border-radius: 3px
 }
 
@@ -470,8 +552,8 @@ canvas:active {
 }
 
 .cell {
-  background: #121822;
-  border: 1px solid #2a3445;
+  background: var(--matrix-bg);
+  border: 1px solid var(--border);
   border-radius: 6px;
   text-align: right;
   font: clamp(11px, 1.8vw, 14px)/1.3 ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -481,12 +563,12 @@ canvas:active {
 }
 
 .cell.trans {
-  color: var(--w);
-  border-color: #5b4535
+  color: var(--w-text);
+  border-color: var(--matrix-translate-border)
 }
 
 .cell.last {
-  color: #7b899f
+  color: var(--matrix-muted)
 }
 
 .matrix-formula {
@@ -694,7 +776,7 @@ canvas:active {
     top: env(safe-area-inset-top, 0px);
     z-index: 20;
     flex-shrink: 0;
-    box-shadow: 0 12px 24px #080c146b;
+    box-shadow: 0 12px 24px var(--sticky-shadow);
   }
 
   .view-head {
@@ -795,7 +877,7 @@ canvas:active {
     position: sticky;
     top: 4px;
     z-index: 20;
-    box-shadow: 0 8px 20px #080c146b
+    box-shadow: 0 8px 20px var(--sticky-shadow)
   }
 
   .side {
@@ -1004,5 +1086,60 @@ canvas:active {
   #projectLegend>span:last-child:not(.legend-description) {
     display: inline-flex;
     align-items: center
+  }
+}
+
+/* Appearance selector. No change to the sticky visualization sizing. */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0
+}
+
+.theme-control {
+  display: flex;
+  align-items: center;
+  gap: 7px
+}
+
+.theme-control label {
+  font-size: 12px;
+  color: var(--muted)
+}
+
+.theme-control select {
+  min-width: 118px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 10px
+}
+
+@media(max-width:700px) {
+  header {
+    flex-wrap: wrap;
+    gap: 9px
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px
+  }
+
+  .theme-control {
+    gap: 6px;
+    min-width: 0
+  }
+
+  .theme-control select {
+    min-height: 36px;
+    font-size: 12px;
+    padding: 5px 8px;
+    min-width: 106px
+  }
+
+  .header-actions #resetAll {
+    min-height: 36px
   }
 }
