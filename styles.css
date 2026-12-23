@@ -1143,3 +1143,70 @@ canvas:active {
     min-height: 36px
   }
 }
+
+/* A manually linked W group and independent speeds for combined animation. */
+.rotation-link {
+  margin-top: 7px;
+  margin-bottom: 0
+}
+
+.combined-controls {
+  border-top: 1px solid var(--border);
+  margin-top: 13px;
+  padding-top: 12px
+}
+
+.combined-controls .section-title {
+  margin-bottom: 8px
+}
+
+/* Scientific Light: explicitly draw a neutral unfilled track for every slider.
+   Dark mode retains the native browser styling. */
+:root[data-theme="light"] .range input {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  --range-color: var(--accent);
+  --range-track: linear-gradient(to right,
+      var(--range-color) 0%,
+      var(--range-color) var(--range-progress, 0%),
+      var(--border) var(--range-progress, 0%),
+      var(--border) 100%);
+}
+
+:root[data-theme="light"] .range input::-webkit-slider-runnable-track {
+  height: 6px;
+  background: var(--range-track);
+  border-radius: 6px;
+}
+
+:root[data-theme="light"] .range input::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--range-color);
+}
+
+:root[data-theme="light"] .range input::-moz-range-track {
+  height: 6px;
+  background: var(--range-track);
+  border-radius: 6px;
+}
+
+:root[data-theme="light"] .range input::-moz-range-progress {
+  height: 6px;
+  background: transparent;
+  border-radius: 6px;
+}
+
+:root[data-theme="light"] .range input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--range-color);
+}

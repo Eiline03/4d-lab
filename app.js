@@ -7,7 +7,13 @@ const initialCamera = () => ({
   zoom: 1,
   target: [0, 0, 0],
 });
+const W_PLANES = [3, 4, 5];
+const COMBINED_W = planeNames.length;
+const BASE_ROTATION_SPEED = 35;
+const DEFAULT_W_SPEEDS = [1, 1, 1];
 const state = {
+  linkW: false,
+  wSpeeds: [...DEFAULT_W_SPEEDS],
   shape: "tesseract",
   radii: [...DEFAULT_RADII],
   angles: [0, 0, 0, 0, 0, 0],
@@ -97,14 +103,24 @@ function range(
   input.min = min;
   input.max = max;
   input.step = step;
-  if (axis !== null)
-    input.style.accentColor = "var(--" + axisVarNames[axis] + ")";
+  if (axis !== null) {
+    const color = "var(--" + axisVarNames[axis] + ")";
+    input.style.accentColor = color;
+    input.style.setProperty("--range-color", color);
+  }
   line.append(lab, out);
   box.append(line, input);
   parent.append(box);
   const sync = () => {
     input.value = get();
     out.textContent = formatter(get());
+    // Read the actual range value so the fill follows the browser's snapped thumb.
+    const progress = clamp(
+      ((Number(input.value) - min) / (max - min)) * 100,
+      0,
+      100,
+    );
+    input.style.setProperty("--range-progress", progress + "%");
   };
   input.addEventListener("input", () => {
     set(+input.value);
@@ -116,6 +132,15 @@ function range(
   sync();
   return box;
 }
+function setRotationAngle(index, value) {
+  state.angles[index] = value;
+  if (state.linkW && W_PLANES.includes(index)) {
+    for (const i of W_PLANES) {
+      state.angles[i] = value;
+      ranges["rot" + planeNames[i]].sync();
+    }
+  }
+}
 planeNames.forEach((name, i) =>
   range(
     $("rotationControls"),
@@ -125,11 +150,15 @@ planeNames.forEach((name, i) =>
     180,
     1,
     () => state.angles[i],
-    (v) => (state.angles[i] = v),
+    (v) => setRotationAngle(i, v),
     (v) => Math.round(v) + "°",
     i >= 3 ? 3 : null,
   ),
 );
+$("linkWAngles").checked = state.linkW;
+$("linkWAngles").addEventListener("change", (e) => {
+  state.linkW = e.target.checked;
+});
 axisNames.forEach((name, i) =>
   range(
     $("translationControls"),
@@ -228,11 +257,35 @@ planeNames.forEach((name, i) => {
   o.textContent = "Плоскость " + name;
   $("animationPlane").append(o);
 });
-$("animationPlane").value = state.plane;
-$("animationPlane").addEventListener(
-  "change",
-  (e) => (state.plane = +e.target.value),
+const combinedOption = document.createElement("option");
+combinedOption.value = COMBINED_W;
+combinedOption.textContent = "XW + YW + ZW";
+$("animationPlane").append(combinedOption);
+W_PLANES.forEach((index, i) =>
+  range(
+    $("combinedSpeedControls"),
+    "speed" + planeNames[index],
+    planeNames[index],
+    -3,
+    3,
+    0.1,
+    () => state.wSpeeds[i],
+    (v) => (state.wSpeeds[i] = v),
+    (v) => (v > 0 ? "+" : "") + format(v, 1) + "×",
+    3,
+  ),
 );
+function setAnimationMode(value) {
+  state.plane = value;
+  $("animationPlane").value = value;
+  $("combinedControls").classList.toggle("hidden", value !== COMBINED_W);
+  prevTime = null;
+  invalidate();
+}
+$("animationPlane").addEventListener("change", (e) =>
+  setAnimationMode(+e.target.value),
+);
+setAnimationMode(state.plane);
 function invalidate() {
   needsDraw = true;
 }
@@ -349,7 +402,8 @@ $("resetAll").addEventListener("click", () => {
   state.scale = 1;
   state.distance = 8;
   state.slice = 0;
-  state.plane = 3;
+  state.wSpeeds = [...DEFAULT_W_SPEEDS];
+  state.linkW = false;
   state.selected = null;
   state.showVertices = true;
   state.showLabels = false;
@@ -357,7 +411,8 @@ $("resetAll").addEventListener("click", () => {
   ["showVertices", "showLabels", "showGrid"].forEach(
     (id) => ($(id).checked = state[id]),
   );
-  $("animationPlane").value = 3;
+  $("linkWAngles").checked = false;
+  setAnimationMode(3);
   resetView();
   updateShapeUI();
   setMode("perspective");
@@ -778,15 +833,31 @@ $("copyMatrix").addEventListener("click", async () => {
   $("copyMatrix").textContent = ok ? "Скопировано" : "Не удалось скопировать";
   setTimeout(() => ($("copyMatrix").textContent = "Копировать"), 1600);
 });
+function wrapAngle(degrees) {
+  return ((((degrees + 180) % 360) + 360) % 360) - 180;
+}
+function advanceRotation(dt) {
+  const indices = state.plane === COMBINED_W ? W_PLANES : [state.plane];
+  let changed = false;
+  for (const index of indices) {
+    const speed = state.plane === COMBINED_W ? state.wSpeeds[index - 3] : 1;
+    if (speed === 0) continue;
+    state.angles[index] = wrapAngle(
+      state.angles[index] + BASE_ROTATION_SPEED * speed * dt,
+    );
+    ranges["rot" + planeNames[index]].sync();
+    changed = true;
+  }
+  if (changed) {
+    if (state.mode === "slice") state.selected = null;
+    invalidate();
+  }
+}
 function frame(t) {
   if (state.playing) {
     if (prevTime !== null) {
-      const dt = Math.min(0.05, (t - prevTime) / 1000);
-      state.angles[state.plane] =
-        ((state.angles[state.plane] + 35 * dt + 180) % 360) - 180;
-      if (state.mode === "slice") state.selected = null;
-      ranges["rot" + planeNames[state.plane]].sync();
-      invalidate();
+      const dt = Math.max(0, Math.min(0.05, (t - prevTime) / 1000));
+      advanceRotation(dt);
     }
     prevTime = t;
   }
