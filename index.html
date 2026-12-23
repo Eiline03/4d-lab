@@ -43,14 +43,27 @@
               <h2 id="viewTitle">Проекция тессеракта</h2>
               <p id="viewSubtitle">4D → 3D → экран</p>
             </div>
-            <div class="shape-picker">
-              <label for="shapeSelect">Фигура</label
-              ><select id="shapeSelect" aria-label="Четырёхмерная фигура">
-                <option value="tesseract">Тессеракт</option>
-                <option value="cell24">24-ячейник</option>
-                <option value="sphere">Гиперсфера</option>
-                <option value="torus">Тор Клиффорда</option>
-              </select>
+            <div class="display-pickers">
+              <div class="shape-picker">
+                <label for="shapeSelect">Фигура</label
+                ><select id="shapeSelect" aria-label="Четырёхмерная фигура">
+                  <option value="tesseract">Тессеракт</option>
+                  <option value="cell24">24-ячейник</option>
+                  <option value="sphere">Гиперсфера</option>
+                  <option value="torus">Тор Клиффорда</option>
+                </select>
+              </div>
+              <div class="shape-picker render-picker">
+                <label for="renderSelect">Вид</label
+                ><select
+                  id="renderSelect"
+                  aria-label="Режим отображения поверхности"
+                >
+                  <option value="wire">Каркас</option>
+                  <option value="solid">Поверхность</option>
+                  <option value="solidEdges">Поверхность + рёбра</option>
+                </select>
+              </div>
             </div>
             <div class="tabs" role="group" aria-label="Режим визуализации">
               <button data-mode="perspective" aria-pressed="true" type="button">
@@ -69,6 +82,9 @@
             </div>
           </div>
           <div class="scene">
+            <canvas id="gridCanvas" aria-hidden="true"></canvas>
+            <canvas id="surfaceCanvas" aria-hidden="true"></canvas>
+            <canvas id="surfaceFallbackCanvas" aria-hidden="true"></canvas>
             <canvas
               id="canvas"
               aria-label="Четырёхмерный объект. Перетащите для вращения камеры. Нажмите на точку для просмотра координат."
@@ -118,6 +134,17 @@
           </div>
         </section>
         <aside class="side" aria-label="Преобразования">
+          <section id="surfaceControls" class="panel controls hidden">
+            <div class="section-title">
+              <h2>Поверхность</h2>
+              <span id="renderBackend">WebGL</span>
+            </div>
+            <div id="opacityControls"></div>
+            <p class="projection-note" id="surfaceNote">
+              В непрозрачном режиме скрытые поверхности не видны. Уменьшите
+              непрозрачность, чтобы исследовать внутреннюю структуру.
+            </p>
+          </section>
           <section class="panel controls shape-details">
             <div class="section-title">
               <h2 id="shapeName">Тессеракт</h2>
@@ -273,6 +300,8 @@
       </details>
     </main>
     <script src="geometry.js" defer></script>
+    <script src="surfaces.js" defer></script>
+    <script src="renderer.js" defer></script>
     <script src="app.js" defer></script>
   </body>
 </html>

@@ -45,6 +45,11 @@
   --canvas-label-halo: #0d121c;
   --canvas-empty: #c6d3e6;
   --canvas-empty-sub: #9aa9be;
+  --material-tesseract: #65c8bc;
+  --material-cell24: #91a9eb;
+  --material-sphere: #70ace5;
+  --material-torus: #e6ac66;
+  --material-edge: #293a50;
 }
 
 :root[data-theme="light"] {
@@ -93,6 +98,11 @@
   --canvas-label-halo: #FFFFFF;
   --canvas-empty: #34465B;
   --canvas-empty-sub: #516174;
+  --material-tesseract: #78C9BC;
+  --material-cell24: #A4B5EB;
+  --material-sphere: #83B5E5;
+  --material-torus: #E8AE72;
+  --material-edge: #33485C;
 }
 
 * {
@@ -1209,4 +1219,68 @@ canvas:active {
   border: 0;
   border-radius: 50%;
   background: var(--range-color);
+}
+
+/* The grid, filled surfaces and interaction overlay are independent layers. */
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%
+}
+
+#gridCanvas,
+#surfaceCanvas,
+#surfaceFallbackCanvas {
+  pointer-events: none
+}
+
+#surfaceCanvas,
+#surfaceFallbackCanvas {
+  display: none
+}
+
+.display-pickers {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0
+}
+
+.render-picker select {
+  min-width: 144px
+}
+
+@media(min-width:701px) and (max-width:1180px) {
+  .view-head {
+    grid-template-columns: 1fr
+  }
+
+  .view-head .display-pickers {
+    grid-column: 1/-1
+  }
+}
+
+@media(max-width:700px), (orientation:landscape) and (max-height:500px) and (pointer:coarse) {
+  .display-pickers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px
+  }
+
+  .display-pickers .shape-picker {
+    min-width: 0
+  }
+
+  .display-pickers .shape-picker label {
+    display: none
+  }
+
+  .display-pickers select {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+    padding: 4px 5px
+  }
 }

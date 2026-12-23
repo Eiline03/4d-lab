@@ -12,6 +12,8 @@ const COMBINED_W = planeNames.length;
 const BASE_ROTATION_SPEED = 35;
 const DEFAULT_W_SPEEDS = [1, 1, 1];
 const state = {
+  renderMode: "wire",
+  opacity: 1,
   linkW: false,
   wSpeeds: [...DEFAULT_W_SPEEDS],
   shape: "tesseract",
@@ -32,6 +34,13 @@ const state = {
 };
 const canvas = $("canvas"),
   ctx = canvas.getContext("2d");
+const gridCanvas = $("gridCanvas"),
+  gridCtx = gridCanvas.getContext("2d");
+const surfaceRenderer = new SurfaceRenderer(
+  $("surfaceCanvas"),
+  $("surfaceFallbackCanvas"),
+  invalidate,
+);
 let viewport = { w: 1, h: 1, dpr: 1 },
   matrix = identity5(),
   sceneData = null,
@@ -61,6 +70,12 @@ function refreshCanvasTheme() {
   ])
     canvasTheme[key] = read("canvas-" + key);
   canvasTheme.light = themeManager.resolved === "light";
+  canvasTheme.materials = {};
+  for (const name of ["tesseract", "cell24", "sphere", "torus"])
+    canvasTheme.materials[name] = {
+      fill: read("material-" + name),
+      edge: read("material-edge"),
+    };
   invalidate();
 }
 $("themeSelect").value = themeManager.preference;
@@ -141,6 +156,29 @@ function setRotationAngle(index, value) {
     }
   }
 }
+range(
+  $("opacityControls"),
+  "opacity",
+  "Непрозрачность",
+  0,
+  100,
+  1,
+  () => state.opacity * 100,
+  (v) => (state.opacity = v / 100),
+  (v) => Math.round(v) + "%",
+);
+function setRenderMode(value) {
+  if (!["wire", "solid", "solidEdges"].includes(value)) return;
+  state.renderMode = value;
+  state.selected = null;
+  $("renderSelect").value = value;
+  $("surfaceControls").classList.toggle("hidden", value === "wire");
+  invalidate();
+}
+$("renderSelect").addEventListener("change", (e) =>
+  setRenderMode(e.target.value),
+);
+setRenderMode(state.renderMode);
 planeNames.forEach((name, i) =>
   range(
     $("rotationControls"),
@@ -400,6 +438,7 @@ $("resetAll").addEventListener("click", () => {
   state.translation.fill(0);
   state.radii = [...DEFAULT_RADII];
   state.scale = 1;
+  state.opacity = 1;
   state.distance = 8;
   state.slice = 0;
   state.wSpeeds = [...DEFAULT_W_SPEEDS];
@@ -453,9 +492,12 @@ function cameraRotate(p) {
     z1 = -sy * x + cy * z;
   return [x1, cx * y - sx * z1, sx * y + cx * z1];
 }
+function cameraScale() {
+  return Math.min(viewport.w, viewport.h) * 0.165 * state.camera.zoom;
+}
 function screen(p) {
   const q = cameraRotate(p),
-    s = Math.min(viewport.w, viewport.h) * 0.165 * state.camera.zoom;
+    s = cameraScale();
   return {
     x: viewport.w / 2 + q[0] * s,
     y: viewport.h / 2 - q[1] * s,
@@ -489,20 +531,23 @@ function resize() {
   viewport = { w: r.width, h: r.height, dpr };
   canvas.width = Math.max(1, Math.round(r.width * dpr));
   canvas.height = Math.max(1, Math.round(r.height * dpr));
+  gridCanvas.width = canvas.width;
+  gridCanvas.height = canvas.height;
+  surfaceRenderer.resize(r.width, r.height, dpr);
   invalidate();
 }
 new ResizeObserver(resize).observe(canvas);
 window.addEventListener("resize", resize);
 resize();
-function drawLine(a, b, color, width = 1, alpha = 1) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y);
-  ctx.lineTo(b.x, b.y);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
+function drawLine(a, b, color, width = 1, alpha = 1, target = ctx) {
+  target.strokeStyle = color;
+  target.lineWidth = width;
+  target.globalAlpha = alpha;
+  target.beginPath();
+  target.moveTo(a.x, a.y);
+  target.lineTo(b.x, b.y);
+  target.stroke();
+  target.globalAlpha = 1;
 }
 function drawGrid() {
   for (let i = -5; i <= 5; i++) {
@@ -512,6 +557,7 @@ function drawGrid() {
       canvasTheme.grid,
       0.7,
       canvasTheme.light ? 0.75 : 0.45,
+      gridCtx,
     );
     drawLine(
       screen([-5, -1.7, i]),
@@ -519,10 +565,25 @@ function drawGrid() {
       canvasTheme.grid,
       0.7,
       canvasTheme.light ? 0.75 : 0.45,
+      gridCtx,
     );
   }
-  drawLine(screen([-5, -1.7, 0]), screen([5, -1.7, 0]), colors[0], 1, 0.2);
-  drawLine(screen([0, -1.7, -5]), screen([0, -1.7, 5]), colors[2], 1, 0.2);
+  drawLine(
+    screen([-5, -1.7, 0]),
+    screen([5, -1.7, 0]),
+    colors[0],
+    1,
+    0.2,
+    gridCtx,
+  );
+  drawLine(
+    screen([0, -1.7, -5]),
+    screen([0, -1.7, 5]),
+    colors[2],
+    1,
+    0.2,
+    gridCtx,
+  );
 }
 function drawAxes() {
   const ox = viewport.w - 47,
@@ -565,7 +626,7 @@ function updateMatrix() {
     root.children[i].textContent = format(value, 3);
   });
 }
-function updateInfo() {
+function updateInfo(hasSurface = false) {
   const smooth = shapes[state.shape].smooth;
   $("statsVertices").textContent = sceneData.vertices.length;
   $("statsEdges").textContent = sceneData.edges.length;
@@ -581,6 +642,15 @@ function updateInfo() {
       (state.selected + 1) +
       "  ·  " +
       v.map((x, i) => axisNames[i] + " = " + format(x, 3)).join("   ·   ");
+  } else if (
+    state.renderMode !== "wire" &&
+    sceneData.vertices.length &&
+    !hasSurface
+  ) {
+    $("vertexInfo").textContent =
+      state.shape === "torus" && state.mode === "slice"
+        ? "Сечение тора — кривая или точка, поэтому заполненной поверхности здесь нет."
+        : "Вырожденное сечение: видимая поверхность отсутствует.";
   } else {
     $("vertexInfo").textContent =
       state.mode === "slice" && !sceneData.vertices.length
@@ -621,16 +691,59 @@ function draw() {
   const { w, h, dpr } = viewport;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  gridCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  gridCtx.clearRect(0, 0, w, h);
   sceneData = createScene();
   screenPoints = sceneData.xyz.map(screen);
   if (state.showGrid) drawGrid();
+  let hasSurface = false;
+  if (state.renderMode !== "wire") {
+    const mesh = buildSurface(
+      state.shape,
+      state.mode,
+      sceneData,
+      matrix,
+      state.distance,
+      state.slice,
+    );
+    hasSurface = mesh.triangles.length > 0;
+    if (hasSurface) {
+      const withEdges = state.renderMode === "solidEdges",
+        extra = [];
+      // Keep genuine projected polytope edges; with transparent hyperspheres, expose the inner W grid.
+      const showOriginal =
+        state.shape === "tesseract" ||
+        state.shape === "cell24" ||
+        (state.shape === "sphere" &&
+          state.mode !== "slice" &&
+          state.opacity < 0.999);
+      if (withEdges && showOriginal)
+        for (const [a, b, col] of sceneData.edges)
+          extra.push([screenPoints[a], screenPoints[b], rgbHex(colors[col])]);
+      surfaceRenderer.draw(
+        mesh,
+        cameraRotate,
+        cameraScale(),
+        w,
+        h,
+        canvasTheme.materials[state.shape],
+        state.opacity,
+        withEdges,
+        extra,
+      );
+    } else surfaceRenderer.clear();
+    $("renderBackend").textContent = surfaceRenderer.backend;
+    $("surfaceNote").textContent = hasSurface
+      ? "100% — непрозрачная поверхность. Уменьшите непрозрачность, чтобы увидеть внутреннюю структуру."
+      : "Для этого сечения нет двумерной поверхности: показываются линии или точки.";
+  } else surfaceRenderer.clear();
   const zs = screenPoints.map((p) => p.z),
     minZ = Math.min(...zs),
     maxZ = Math.max(...zs),
     depth = Math.max(0.01, maxZ - minZ);
   const dense = sceneData.edges.length > 180;
-  if (dense) drawDenseEdges(depth, minZ);
-  else {
+  if (!hasSurface && dense) drawDenseEdges(depth, minZ);
+  else if (!hasSurface) {
     const drawEdges = sceneData.edges
       .slice()
       .sort(
@@ -654,7 +767,13 @@ function draw() {
   for (const i of inds) {
     const p = screenPoints[i],
       selected = state.selected === i;
-    if (state.showVertices || selected || screenPoints.length === 1) {
+    if (hasSurface && !surfaceRenderer.isVisible(p)) continue;
+    const showDetails = !hasSurface || state.renderMode === "solidEdges";
+    if (
+      (showDetails && state.showVertices) ||
+      selected ||
+      screenPoints.length === 1
+    ) {
       ctx.globalAlpha = selected
         ? 1
         : dense
@@ -674,7 +793,8 @@ function draw() {
       }
     }
     if (
-      (state.showLabels &&
+      (showDetails &&
+        state.showLabels &&
         (!dense ||
           i % Math.max(1, Math.ceil(screenPoints.length / 110)) === 0)) ||
       selected
@@ -701,7 +821,7 @@ function draw() {
   }
   drawAxes();
   updateMatrix();
-  updateInfo();
+  updateInfo(hasSurface);
 }
 // ----- Mouse / touch interaction with the 3D viewing camera -----
 const pointers = new Map();
@@ -765,6 +885,7 @@ function selectVertex(p) {
   let best = null,
     dd = 16;
   screenPoints.forEach((v, i) => {
+    if (!surfaceRenderer.isVisible(v)) return;
     const d = dist(v, p);
     if (d < dd || (d === dd && best !== null && v.z > screenPoints[best].z)) {
       best = i;
