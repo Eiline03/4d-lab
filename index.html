@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10141e">
+<title>4D Lab — исследователь тессеракта</title>
+<style>
+:root{color-scheme:dark;--bg:#10141e;--panel:#181e2a;--surface:#121722;--border:#2a3445;--text:#eef2fa;--muted:#a1aec2;--accent:#70e1d4;--x:#65dfcf;--y:#aeb0ff;--z:#6daeff;--w:#ffb36b}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}
+button,select{color:inherit;background:#232c3d;border:1px solid #354057;border-radius:9px;min-height:40px;padding:8px 13px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button.primary{background:var(--accent);color:#112222;font-weight:700;border-color:var(--accent)}
+button[aria-pressed=true]:not(.primary){border-color:var(--accent);color:var(--accent);background:#193433}
+button:active{transform:translateY(1px)}
+.app{max-width:1450px;padding:26px 28px 32px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:23px}
+.brand{display:flex;align-items:center;gap:13px}
+.brandmark{width:44px;height:44px;border:1px solid #4b817b;border-radius:12px;display:grid;place-items:center;color:var(--accent);font-weight:750;font-size:17px;background:#1b342f;flex:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3vw,34px);line-height:1.15;letter-spacing:-.045em}h2{font-size:16px;letter-spacing:-.02em}h3{font-size:13px}header p{color:var(--muted);margin-top:5px;font-size:13px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;min-width:0}
+.viewport{grid-column:1;grid-row:1;overflow:hidden}
+.view-head{padding:15px 17px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.view-title p{font-size:12px;color:var(--muted);margin-top:3px}
+.tabs{display:flex;gap:4px;padding:3px;background:var(--surface);border:1px solid var(--border);border-radius:11px}
+.tabs button{background:transparent;border:0;color:var(--muted);padding:7px 10px;min-height:35px;font-size:12px}
+.tabs button[aria-pressed=true]{background:#2b384b;border:0;color:var(--text)}
+.scene{position:relative;background:radial-gradient(ellipse at 50% 45%,#202c41 0%,#131b2b 45%,#0d121c 100%);height:clamp(355px,55vh,620px);border-top:1px solid var(--border);border-bottom:1px solid var(--border);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.scene-top{position:absolute;top:15px;left:15px;right:15px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.stat{font-size:11px;font-variant-numeric:tabular-nums;background:#101722d9;border:1px solid #344057;color:#c0ccdf;padding:5px 8px;border-radius:7px}
+.stat b{color:#eef2fa;font-weight:650}
+.scene-tip{position:absolute;bottom:13px;left:15px;right:95px;color:#93a1b7;font-size:11px;pointer-events:none}
+.view-foot{padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;background:currentColor;margin-right:5px}
+.view-actions{display:flex;gap:7px;flex-wrap:wrap}
+.view-actions button{font-size:12px;min-height:36px;padding:6px 10px}
+#vertexInfo{padding:11px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);min-height:42px}
+#vertexInfo strong{font-weight:650;color:var(--text)}
+.side{grid-column:2;grid-row:1/span 2;display:grid;gap:12px}
+.controls{padding:15px}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.section-title span{font-size:11px;color:var(--muted)}
+.ranges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 16px}
+.range{min-width:0}
+.range-line{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:0;font-size:12px}
+.range-line label{font-weight:650}
+.range-line output{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;white-space:nowrap}
+.range input{width:100%;margin:1px 0 0;height:26px;accent-color:var(--accent);cursor:pointer}
+.full-range{margin-top:10px}
+.muted{color:var(--muted);font-size:12px}
+.anim-row{display:flex;align-items:center;gap:8px;margin-top:12px}
+.anim-row select{flex:1;min-width:0}
+.anim-row button{min-width:112px}
+.projection-note{margin-top:9px;color:var(--muted);font-size:12px;line-height:1.5}
+.checks{display:flex;align-items:center;flex-wrap:wrap;gap:8px 13px;font-size:12px;margin:12px 0 2px;color:var(--muted)}
+.checks label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.checks input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.matrix{grid-column:1;grid-row:2;padding:16px 18px}
+.matrix .section-title{margin-bottom:8px}
+.matrix-explain{color:var(--muted);font-size:12px;margin-bottom:10px}
+.matrix-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:relative;padding:0 10px;max-width:620px}
+.matrix-grid::before,.matrix-grid::after{content:"";position:absolute;top:0;bottom:0;width:6px;border:1px solid #58677f;border-radius:3px}
+.matrix-grid::before{left:0;border-right:0}.matrix-grid::after{right:0;border-left:0}
+.cell{background:#121822;border:1px solid #2a3445;border-radius:6px;text-align:right;font:clamp(11px,1.8vw,14px)/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;padding:7px 6px;min-width:0}
+.cell.trans{color:var(--w);border-color:#5b4535}
+.cell.last{color:#7b899f}
+.matrix-formula{margin-top:10px;font-size:12px;color:var(--muted)}
+#copyMatrix{font-size:12px;min-height:32px;padding:5px 10px}
+.help{margin-top:16px;padding:14px 18px}
+.help summary{cursor:pointer;font-weight:650;color:var(--text)}
+.help p,.help li{color:var(--muted);font-size:13px}
+.help ul{margin:9px 0 4px;padding-left:22px}
+.help p{margin:9px 0}
+.hidden{display:none!important}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr) 320px}.app{padding:18px 16px}.ranges{gap:9px 12px}.view-head{align-items:flex-start}.tabs{max-width:100%}}
+@media(max-width:700px){.app{padding:14px 12px 20px}header{align-items:center;margin-bottom:14px}header p{font-size:11px}.brand{gap:8px}.brandmark{width:37px;height:37px;font-size:14px}header button{font-size:12px;padding:7px 9px}.main{display:flex;flex-direction:column;gap:12px}.main>*{width:100%}.viewport{order:0}.side{order:1;gap:10px}.matrix{order:2}.scene{height:clamp(320px,47vh,460px)}.view-head{padding:12px;gap:9px}.view-title{width:100%}.tabs{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr}.tabs button{padding:7px 3px;white-space:nowrap;font-size:11px}.view-foot{padding:10px 12px;gap:9px}.legend{gap:8px}.view-actions button{min-height:40px}.scene-tip{font-size:10px}.controls{padding:13px 15px}.ranges{gap:10px 20px}.range input{height:31px}.matrix{padding:14px 12px}.matrix-grid{gap:4px}.cell{padding:7px 3px}.help{padding:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button:active{transform:none}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+  <div class="brand"><div class="brandmark" aria-hidden="true">4D</div><div><h1>Лаборатория 4D</h1><p>Интерактивная геометрия тессеракта</p></div></div>
+  <button id="resetAll" type="button">Сбросить всё</button>
+</header>
+<div class="main">
+  <section class="panel viewport" aria-label="Визуализация четырёхмерного объекта">
+    <div class="view-head">
+      <div class="view-title"><h2 id="viewTitle">Проекция тессеракта</h2><p id="viewSubtitle">4D → 3D → экран</p></div>
+      <div class="tabs" role="group" aria-label="Режим визуализации">
+        <button data-mode="perspective" aria-pressed="true" type="button">Перспектива</button>
+        <button data-mode="orthographic" aria-pressed="false" type="button">Ортография</button>
+        <button data-mode="slice" aria-pressed="false" type="button">Сечение</button>
+      </div>
+    </div>
+    <div class="scene">
+      <canvas id="canvas" aria-label="Каркас тессеракта. Перетащите для вращения камеры. Нажмите на вершину для просмотра координат.">Визуализация требует поддержки HTML Canvas.</canvas>
+      <div class="scene-top">
+        <span class="stat"><b id="statsVertices">16</b> вершин</span>
+        <span class="stat"><b id="statsEdges">32</b> рёбер</span>
+        <span class="stat" id="wStat">W: <b id="wInterval">−1 … 1</b></span>
+      </div>
+      <div class="scene-tip">Перетаскивание — обзор · колесо / два пальца — зум · нажатие на вершину — координаты</div>
+    </div>
+    <div class="view-foot">
+      <div class="legend" id="projectLegend">
+        <span><span class="dot" style="color:var(--x)"></span>X</span><span><span class="dot" style="color:var(--y)"></span>Y</span><span><span class="dot" style="color:var(--z)"></span>Z</span><span><span class="dot" style="color:var(--w)"></span>W</span><span>Направления исходных рёбер</span>
+      </div>
+      <div class="legend hidden" id="sliceLegend"><span><span class="dot" style="color:var(--x)"></span>Рёбра сечения W = const</span></div>
+      <div class="view-actions"><button id="fitView" type="button">Вписать</button><button id="resetView" type="button">Сбросить вид</button></div>
+    </div>
+    <div id="vertexInfo" aria-live="polite">Нажмите на вершину, чтобы узнать её координаты X, Y, Z, W.</div>
+  </section>
+  <aside class="side" aria-label="Преобразования">
+    <section class="panel controls">
+      <div class="section-title"><h2>Вращение в 4D</h2><span>6 плоскостей</span></div>
+      <div class="ranges" id="rotationControls"></div>
+      <div class="anim-row">
+        <select id="animationPlane" aria-label="Плоскость автоматического вращения"></select>
+        <button id="play" class="primary" type="button" aria-pressed="false">▶ Запустить</button>
+      </div>
+    </section>
+    <section class="panel controls">
+      <div class="section-title"><h2>Перемещение</h2><span>4 координаты</span></div>
+      <div class="ranges" id="translationControls"></div>
+      <div class="projection-note">Сдвиг по W меняет расстояние до 4D-камеры или положение объекта относительно плоскости сечения.</div>
+    </section>
+    <section class="panel controls">
+      <div class="section-title"><h2>Масштаб</h2><span>По всем 4 осям</span></div>
+      <div id="scaleControls"></div>
+      <div class="section-title" style="margin-top:14px"><h2>Камера</h2><span>Обзор в 3D</span></div>
+      <div id="cameraControls"></div>
+      <div class="checks">
+        <label><input id="showVertices" type="checkbox" checked> Вершины</label>
+        <label><input id="showLabels" type="checkbox"> Номера</label>
+        <label><input id="showGrid" type="checkbox" checked> Сетка</label>
+      </div>
+    </section>
+    <section class="panel controls" id="projectionControls">
+      <div class="section-title"><h2 id="projectionTitle">4D-камера</h2><span id="projectionDetail">Перспектива</span></div>
+      <div id="distanceControls"></div>
+      <div id="sliceControls" class="hidden"></div>
+      <p class="projection-note" id="projectionNote">Координата W влияет на размер проекции: множитель d / (d − W). При увеличении W объект кажется ближе.</p>
+    </section>
+  </aside>
+  <section class="panel matrix">
+    <div class="section-title"><h2>Матрица преобразования 5 × 5</h2><button id="copyMatrix" type="button">Копировать</button></div>
+    <p class="matrix-explain">Объединяет масштабирование, шесть вращений и перенос объекта в четырёхмерном пространстве.</p>
+    <div id="matrixGrid" class="matrix-grid" aria-label="Матрица преобразования"></div>
+    <p class="matrix-formula">P′ = M × (X, Y, Z, W, 1)ᵀ. Порядок: масштаб → XY → XZ → YZ → XW → YW → ZW → перенос. Камера не меняет эту матрицу.</p>
+  </section>
+</div>
+<details class="panel help"><summary>Как исследовать четвёртое измерение</summary>
+  <ul>
+    <li>Вращения XY, XZ и YZ похожи на привычные трёхмерные вращения; XW, YW и ZW смешивают координаты видимого пространства с четвёртой координатой.</li>
+    <li>В перспективном режиме W влияет на проекцию через коэффициент d/(d−W), аналогично тому, как глубина Z влияет на обычную перспективу.</li>
+    <li>В ортографическом режиме W просто отбрасывается. Перенос по W не меняет картинку, но меняет численные координаты.</li>
+    <li>В режиме сечения отображается пересечение четырёхмерного тела гиперплоскостью W = const, а не его тень. Меняйте W сечения и вращайте тессеракт.</li>
+    <li>Перетаскивание меняет камеру в трёхмерном пространстве, а ползунки меняют сам четырёхмерный объект.</li>
+  </ul>
+  <p>W — модельная пространственная координата, не время. Экран показывает проекцию или сечение, а математически каждая вершина объекта имеет четыре пространственные координаты.</p>
+</details>
+</main>
+<script>
+"use strict";
+// ----- 4D geometry: column vectors, homogeneous coordinates [x,y,z,w,1] -----
+const planes = [[0,1],[0,2],[1,2],[0,3],[1,3],[2,3]];
+const planeNames = ["XY","XZ","YZ","XW","YW","ZW"];
+const axisNames = ["X","Y","Z","W"];
+const colors = ["#65dfcf","#aeb0ff","#6daeff","#ffb36b"];
+const referenceVertices = Array.from({length:16},(_,i)=>Array.from({length:4},(_,j)=>(i&(1<<j))?1:-1));
+const edges = [];
+const faces = [];
+for(let i=0;i<16;i++) for(let j=0;j<4;j++) if(!(i&(1<<j))) edges.push([i,i|(1<<j),j]);
+// Tesseract has 24 square faces. Intersecting them with W=const gives the boundary edges of a 3D section.
+for(let a=0;a<4;a++) for(let b=a+1;b<4;b++)
+  for(let i=0;i<16;i++) if(!(i&(1<<a))&&!(i&(1<<b)))
+    faces.push([i,i|(1<<a),i|(1<<a)|(1<<b),i|(1<<b)]);
+function identity5(){return Array.from({length:5},(_,i)=>Array.from({length:5},(_,j)=>i===j?1:0))}
+function multiply5(a,b){return a.map(row=>b[0].map((_,j)=>row.reduce((sum,v,k)=>sum+v*b[k][j],0)))}
+function rotation5(a,b,deg){
+  const m=identity5(),r=deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r);
+  m[a][a]=c;m[a][b]=-s;m[b][a]=s;m[b][b]=c;
+  return m;
+}
+function transformMatrix(scale,angles,translation){
+  const s=identity5();for(let i=0;i<4;i++)s[i][i]=scale;
+  let m=s;planes.forEach(([a,b],i)=>{m=multiply5(rotation5(a,b,angles[i]),m)});
+  const t=identity5();translation.forEach((v,i)=>{t[i][4]=v});
+  return multiply5(t,m);
+}
+function applyMatrix(m,v){
+  const h=[...v,1];
+  return m.slice(0,4).map(row=>row.reduce((sum,val,i)=>sum+val*h[i],0));
+}
+function project4(v,mode,d){
+  if(mode==="orthographic")return v.slice(0,3);
+  const f=d/(d-v[3]);return v.slice(0,3).map(x=>x*f);
+}
+// Compute exact section by intersecting the square faces with a hyperplane W = constant.
+function sectionGeometry(vertices,w){
+  const eps=1e-7, points=[], segments=[], unique=new Set();
+  function add(p){
+    let idx=points.findIndex(q=>q.every((x,j)=>Math.abs(x-p[j])<=eps));
+    if(idx<0){idx=points.length;points.push(p)}
+    return idx;
+  }
+  function connect(a,b){
+    if(a===b)return;
+    const k=a<b?a+":"+b:b+":"+a;
+    if(!unique.has(k)){unique.add(k);segments.push([a,b,0])}
+  }
+  for(const face of faces){
+    const pv=face.map(i=>vertices[i]);
+    if(pv.every(v=>Math.abs(v[3]-w)<=eps)){
+      const ids=pv.map(v=>add([v[0],v[1],v[2],w]));
+      ids.forEach((id,j)=>connect(id,ids[(j+1)%ids.length]));
+      continue;
+    }
+    const ids=[];
+    for(let i=0;i<4;i++){
+      const a=pv[i],b=pv[(i+1)%4],da=a[3]-w,db=b[3]-w;
+      if(Math.abs(da)<=eps){const id=add([a[0],a[1],a[2],w]);if(!ids.includes(id))ids.push(id)}
+      if((da>eps&&db< -eps)||(da< -eps&&db>eps)){
+        const t=da/(da-db);
+        const id=add([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,w]);
+        if(!ids.includes(id))ids.push(id);
+      }
+    }
+    if(ids.length===2)connect(ids[0],ids[1]);
+    // Degenerate roundoff at a supporting plane can leave extra collinear points:
+    // keep the furthest pair as the segment.
+    if(ids.length>2){
+      let best=-1,pair=[];
+      for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+        const d=points[ids[i]].reduce((s,x,k)=>s+(x-points[ids[j]][k])**2,0);
+        if(d>best){best=d;pair=[ids[i],ids[j]]}
+      }
+      connect(pair[0],pair[1]);
+    }
+  }
+  return {vertices:points,edges:segments};
+}
+// ----- App state -----
+const $=id=>document.getElementById(id);
+const initialCamera=()=>({yaw:-0.58,pitch:0.38,zoom:1,target:[0,0,0]});
+const state={angles:[0,0,0,0,0,0],translation:[0,0,0,0],scale:1,distance:8,slice:0,mode:"perspective",camera:initialCamera(),playing:false,plane:3,showVertices:true,showLabels:false,showGrid:true,selected:null};
+const canvas=$("canvas"),ctx=canvas.getContext("2d");
+let viewport={w:1,h:1,dpr:1},matrix=identity5(),sceneData=null,screenPoints=[],needsDraw=true,prevTime=null;
+const ranges={};
+function format(v,digits=2){return (Math.abs(v)<0.00005?0:v).toFixed(digits)}
+function range(parent,key,label,min,max,step,get,set,formatter,color){
+  const box=document.createElement("div");box.className="range";
+  const line=document.createElement("div");line.className="range-line";
+  const lab=document.createElement("label");lab.htmlFor=key;lab.textContent=label;if(color)lab.style.color=color;
+  const out=document.createElement("output");out.htmlFor=key;
+  const input=document.createElement("input");input.id=key;input.type="range";input.min=min;input.max=max;input.step=step;
+  if(color)input.style.accentColor=color;
+  line.append(lab,out);box.append(line,input);parent.append(box);
+  const sync=()=>{input.value=get();out.textContent=formatter(get());};
+  input.addEventListener("input",()=>{set(+input.value);sync();invalidate()});
+  ranges[key]={sync};sync();return box;
+}
+planeNames.forEach((name,i)=>range($("rotationControls"),"rot"+name,name,-180,180,1,()=>state.angles[i],v=>state.angles[i]=v,v=>Math.round(v)+"°",i>=3?colors[3]:null));
+axisNames.forEach((name,i)=>range($("translationControls"),"move"+name,name,-3,3,.05,()=>state.translation[i],v=>state.translation[i]=v,v=>format(v),colors[i]));
+range($("scaleControls"),"scale","Размер",.3,1.8,.01,()=>state.scale,v=>state.scale=v,v=>format(v)+"×");
+range($("cameraControls"),"zoom","Приближение",.08,3,.01,()=>state.camera.zoom,v=>state.camera.zoom=v,v=>format(v)+"×");
+range($("distanceControls"),"distance","Расстояние d",7,14,.1,()=>state.distance,v=>state.distance=v,v=>format(v,1));
+range($("sliceControls"),"sectionW","Плоскость W", -7,7,.05,()=>state.slice,v=>{state.slice=v;state.selected=null},v=>format(v),colors[3]);
+planeNames.forEach((name,i)=>{let o=document.createElement("option");o.value=i;o.textContent="Плоскость "+name;$("animationPlane").append(o)});
+$("animationPlane").value=state.plane;
+$("animationPlane").addEventListener("change",e=>state.plane=+e.target.value);
+function invalidate(){needsDraw=true}
+function syncRanges(){Object.values(ranges).forEach(x=>x.sync())}
+function setPlaying(v){
+  state.playing=v;$("play").textContent=v?"Ⅱ Пауза":"▶ Запустить";$("play").setAttribute("aria-pressed",String(v));prevTime=null;invalidate();
+}
+$("play").addEventListener("click",()=>setPlaying(!state.playing));
+function setMode(mode){
+  state.mode=mode;state.selected=null;
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
+  const section=mode==="slice",perspective=mode==="perspective";
+  $("viewTitle").textContent=section?"Сечение тессеракта":"Проекция тессеракта";
+  $("viewSubtitle").textContent=section?"4D ∩ (W = const) → 3D → экран":"4D → 3D → экран";
+  $("projectionTitle").textContent=section?"Гиперплоскость сечения":"4D-камера";
+  $("projectionDetail").textContent=section?"W = const":perspective?"Перспектива":"Ортография";
+  $("distanceControls").classList.toggle("hidden",!perspective);
+  $("sliceControls").classList.toggle("hidden",!section);
+  $("projectLegend").classList.toggle("hidden",section);$("sliceLegend").classList.toggle("hidden",!section);
+  $("projectionNote").textContent=section?"Сечение показывает только точки тела, лежащие при заданном W. Сдвигайте плоскость или сам объект по W.":perspective?"Координата W влияет на размер проекции: множитель d / (d − W). При увеличении W объект кажется ближе.":"При проекции W отбрасывается. Сдвиг по W не меняет изображение, потому что перенос выполняется после вращения. Вращения XW, YW, ZW изменяют видимые координаты вершин.";
+  invalidate();
+}
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+["showVertices","showLabels","showGrid"].forEach(id=>$(id).addEventListener("change",e=>{state[id]=e.target.checked;invalidate()}));
+function resetView(){state.camera=initialCamera();ranges.zoom.sync();invalidate()}
+$("resetView").addEventListener("click",resetView);
+$("resetAll").addEventListener("click",()=>{
+  setPlaying(false);state.angles.fill(0);state.translation.fill(0);state.scale=1;state.distance=8;state.slice=0;state.plane=3;state.selected=null;
+  state.showVertices=true;state.showLabels=false;state.showGrid=true;
+  ["showVertices","showLabels","showGrid"].forEach(id=>$(id).checked=state[id]);
+  $("animationPlane").value=3;resetView();setMode("perspective");syncRanges();invalidate();
+});
+function createScene(){
+  matrix=transformMatrix(state.scale,state.angles,state.translation);
+  const transformed=referenceVertices.map(v=>applyMatrix(matrix,v));
+  const section=state.mode==="slice";
+  const g=section?sectionGeometry(transformed,state.slice):{vertices:transformed,edges};
+  const xyz=g.vertices.map(v=>section?v.slice(0,3):project4(v,state.mode,state.distance));
+  return {transformed,vertices:g.vertices,edges:g.edges,xyz};
+}
+function cameraRotate(p){
+  const c=state.camera;
+  const x=p[0]-c.target[0],y=p[1]-c.target[1],z=p[2]-c.target[2];
+  const cy=Math.cos(c.yaw),sy=Math.sin(c.yaw),cx=Math.cos(c.pitch),sx=Math.sin(c.pitch);
+  const x1=cy*x+sy*z,z1=-sy*x+cy*z;
+  return [x1,cx*y-sx*z1,sx*y+cx*z1];
+}
+function screen(p){
+  const q=cameraRotate(p),s=Math.min(viewport.w,viewport.h)*.165*state.camera.zoom;
+  return {x:viewport.w/2+q[0]*s,y:viewport.h/2-q[1]*s,z:q[2]};
+}
+function fitView(){
+  const g=createScene();if(!g.xyz.length)return;
+  state.camera.target=[0,1,2].map(j=>(Math.min(...g.xyz.map(p=>p[j]))+Math.max(...g.xyz.map(p=>p[j])))/2);
+  const maxRadius=Math.max(.001,...g.xyz.map(p=>Math.hypot(...p.map((x,j)=>x-state.camera.target[j]))));
+  state.camera.zoom=Math.max(.08,Math.min(3,2.4/maxRadius));
+  ranges.zoom.sync();invalidate();
+}
+$("fitView").addEventListener("click",fitView);
+// ----- Canvas rendering -----
+function resize(){
+  const r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  viewport={w:r.width,h:r.height,dpr};
+  canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));
+  invalidate();
+}
+new ResizeObserver(resize).observe(canvas);window.addEventListener("resize",resize);resize();
+function drawLine(a,b,color,width=1,alpha=1){
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.globalAlpha=1;
+}
+function drawGrid(){
+  for(let i=-5;i<=5;i++){
+    drawLine(screen([i,-1.7,-5]),screen([i,-1.7,5]),"#35445c",.7,.45);
+    drawLine(screen([-5,-1.7,i]),screen([5,-1.7,i]),"#35445c",.7,.45);
+  }
+  drawLine(screen([-5,-1.7,0]),screen([5,-1.7,0]),colors[0],1,.20);
+  drawLine(screen([0,-1.7,-5]),screen([0,-1.7,5]),colors[2],1,.20);
+}
+function drawAxes(){
+  const ox=viewport.w-47,oy=viewport.h-45,len=29;
+  const base=cameraRotate(state.camera.target);
+  for(let i=0;i<3;i++){
+    const p=state.camera.target.map((x,j)=>x+(i===j?1:0)),q=cameraRotate(p);
+    const ex=ox+(q[0]-base[0])*len,ey=oy-(q[1]-base[1])*len;
+    drawLine({x:ox,y:oy},{x:ex,y:ey},colors[i],1.6,.9);
+    ctx.font="11px system-ui";ctx.fillStyle=colors[i];ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(axisNames[i],ex+Math.sign(ex-ox)*7,ey+Math.sign(ey-oy)*7);
+  }
+  ctx.fillStyle="#a4b1c6";ctx.beginPath();ctx.arc(ox,oy,2.5,0,Math.PI*2);ctx.fill();
+}
+function updateMatrix(){
+  const root=$("matrixGrid");
+  if(!root.children.length)for(let i=0;i<25;i++){
+    const el=document.createElement("div");el.className="cell"+(i%5===4&&i<20?" trans":"")+(i>=20?" last":"");root.append(el);
+  }
+  matrix.flat().forEach((value,i)=>{root.children[i].textContent=format(value,3)});
+}
+function updateInfo(){
+  $("statsVertices").textContent=sceneData.vertices.length;$("statsEdges").textContent=sceneData.edges.length;
+  const ws=sceneData.transformed.map(v=>v[3]);
+  $("wInterval").textContent=format(Math.min(...ws),2)+" … "+format(Math.max(...ws),2);
+  if(state.selected!==null&&sceneData.vertices[state.selected]){
+    const v=sceneData.vertices[state.selected];
+    $("vertexInfo").textContent=(state.mode==="slice"?"Вершина сечения ":"Вершина ")+(state.selected+1)+"  ·  "+v.map((x,i)=>axisNames[i]+" = "+format(x,3)).join("   ·   ");
+  }else{
+    $("vertexInfo").textContent=state.mode==="slice"&&!sceneData.vertices.length?"Пустое сечение: выбранная плоскость W не пересекает тессеракт.":"Нажмите на вершину, чтобы узнать её координаты X, Y, Z, W.";
+  }
+}
+function draw(){
+  if(!ctx)return;
+  const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  sceneData=createScene();screenPoints=sceneData.xyz.map(screen);
+  if(state.showGrid)drawGrid();
+  const zs=screenPoints.map(p=>p.z),minZ=Math.min(...zs),maxZ=Math.max(...zs),depth=Math.max(.01,maxZ-minZ);
+  const drawEdges=sceneData.edges.slice().sort((a,b)=>(screenPoints[a[0]].z+screenPoints[a[1]].z)-(screenPoints[b[0]].z+screenPoints[b[1]].z));
+  for(const [a,b,axis] of drawEdges){
+    const u=screenPoints[a],v=screenPoints[b],opacity=.48+.48*((u.z+v.z)/2-minZ)/depth;
+    const color=colors[axis];drawLine(u,v,color,5,opacity*.075);drawLine(u,v,color,axis===3?2.1:1.55,opacity);
+  }
+  const inds=screenPoints.map((_,i)=>i).sort((a,b)=>screenPoints[a].z-screenPoints[b].z);
+  for(const i of inds){
+    const p=screenPoints[i],selected=state.selected===i;
+    if(state.showVertices||selected){
+      ctx.globalAlpha=selected?1:.70+.28*(p.z-minZ)/depth;
+      ctx.fillStyle=selected?"#ffffff":"#dce9f7";ctx.beginPath();ctx.arc(p.x,p.y,selected?5.4:2.9,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+      if(selected){ctx.strokeStyle=colors[3];ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.stroke()}
+    }
+    if(state.showLabels||selected){
+      ctx.font="11px ui-monospace, monospace";ctx.textAlign="left";ctx.textBaseline="bottom";
+      ctx.shadowColor="#0d121c";ctx.shadowBlur=5;ctx.fillStyle=selected?"#fff":"#b9c9de";ctx.fillText(String(i+1),p.x+7,p.y-4);ctx.shadowBlur=0;
+    }
+  }
+  if(!screenPoints.length){
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#c6d3e6";ctx.font="15px system-ui";ctx.fillText("Нет пересечения",w/2,h/2);
+    ctx.font="12px system-ui";ctx.fillStyle="#9aa9be";ctx.fillText("Измените W сечения или переноса",w/2,h/2+22);
+  }
+  drawAxes();updateMatrix();updateInfo();
+}
+// ----- Mouse / touch interaction with the 3D viewing camera -----
+const pointers=new Map();
+let gesture=null;
+function pos(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function zoomTo(value){state.camera.zoom=Math.max(.08,Math.min(3,value));ranges.zoom.sync();invalidate()}
+canvas.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);const p=pos(e);pointers.set(e.pointerId,p);
+  if(pointers.size===1)gesture={start:p,last:p,moved:false,pinch:false};
+  else if(pointers.size===2){const [a,b]=pointers.values();gesture={pinch:true,moved:true,distance:dist(a,b),zoom:state.camera.zoom}}
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!pointers.has(e.pointerId))return;const p=pos(e);pointers.set(e.pointerId,p);
+  if(pointers.size>=2&&gesture?.pinch){
+    const [a,b]=pointers.values();if(gesture.distance>1)zoomTo(gesture.zoom*dist(a,b)/gesture.distance);return;
+  }
+  if(pointers.size===1&&gesture&&!gesture.pinch){
+    if(dist(gesture.start,p)>4)gesture.moved=true;
+    if(gesture.moved){
+      state.camera.yaw+=(p.x-gesture.last.x)*.008;
+      state.camera.pitch=Math.max(-Math.PI/2+.03,Math.min(Math.PI/2-.03,state.camera.pitch+(p.y-gesture.last.y)*.008));
+      invalidate();
+    }
+    gesture.last=p;
+  }
+});
+function selectVertex(p){
+  let best=null,dd=16;
+  screenPoints.forEach((v,i)=>{const d=dist(v,p);if(d<dd||(d===dd&&best!==null&&v.z>screenPoints[best].z)){best=i;dd=d}});
+  state.selected=best;invalidate();
+}
+function pointerEnd(e,cancel=false){
+  if(!pointers.has(e.pointerId))return;
+  if(!cancel&&pointers.size===1&&gesture&&!gesture.pinch&&!gesture.moved)selectVertex(pos(e));
+  pointers.delete(e.pointerId);
+  if(!pointers.size)gesture=null;
+  else if(pointers.size===1){const p=[...pointers.values()][0];gesture={start:p,last:p,moved:true,pinch:false}}
+  else {const [a,b]=pointers.values();gesture={pinch:true,moved:true,distance:dist(a,b),zoom:state.camera.zoom}}
+}
+canvas.addEventListener("pointerup",e=>pointerEnd(e));canvas.addEventListener("pointercancel",e=>pointerEnd(e,true));canvas.addEventListener("lostpointercapture",e=>pointerEnd(e,true));
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoomTo(state.camera.zoom*Math.exp(-e.deltaY*.0015))},{passive:false});
+$("copyMatrix").addEventListener("click",async()=>{
+  const text=matrix.map(row=>row.map(x=>format(x,6)).join("\t")).join("\n");
+  let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true}catch{
+    const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.append(ta);ta.select();
+    try{ok=document.execCommand("copy")}catch{}ta.remove();
+  }
+  $("copyMatrix").textContent=ok?"Скопировано":"Не удалось скопировать";
+  setTimeout(()=>$("copyMatrix").textContent="Копировать",1600);
+});
+function frame(t){
+  if(state.playing){
+    if(prevTime!==null){
+      const dt=Math.min(.05,(t-prevTime)/1000);
+      state.angles[state.plane]=((state.angles[state.plane]+35*dt+180)%360)-180;
+      ranges["rot"+planeNames[state.plane]].sync();invalidate();
+    }
+    prevTime=t;
+  }
+  if(needsDraw){needsDraw=false;draw()}
+  requestAnimationFrame(frame);
+}
+setMode("perspective");requestAnimationFrame(frame);
+</script>
+</body>
+</html>
